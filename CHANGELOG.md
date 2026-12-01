@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.2.0...v1.2.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** update non-major (automerge) ([#176](https://github.com/forbiddenlink/mcp-server-studio/issues/176)) ([e7df366](https://github.com/forbiddenlink/mcp-server-studio/commit/e7df36641d684a01ef26eb35292a16fd02d5eb40))
+
 ## [1.2.0](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.1.5...v1.2.0) (2026-11-27)
 
 
