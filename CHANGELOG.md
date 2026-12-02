@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.2](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.2.1...v1.2.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** patch transitive minimatch and glob ([#178](https://github.com/forbiddenlink/mcp-server-studio/issues/178)) ([7d90e57](https://github.com/forbiddenlink/mcp-server-studio/commit/7d90e570230f75991bd3d7cd24e10b018f420c17))
+
 ## [1.2.1](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.2.0...v1.2.1) (2026-12-01)
 
 
