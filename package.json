@@ -110,6 +110,7 @@
       "glob@14": ">=14.0.6 <15",
       "@hono/node-server": ">=2.1.6 <3",
       "body-parser": ">=2.4.0 <3",
+      "cross-spawn": ">=7.1.0 <8.0.0",
       "brace-expansion": ">=5.0.12 <6",
       "dompurify": "^3.3.2",
       "esbuild": ">=0.28.1 <1",
