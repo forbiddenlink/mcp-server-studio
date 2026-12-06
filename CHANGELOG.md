@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.3](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.2.2...v1.2.3) (2026-12-06)
+
+
+### Bug Fixes
+
+* **deps:** raise cross-spawn floor for GHSA-ghv9-86vm-4v8m ([#180](https://github.com/forbiddenlink/mcp-server-studio/issues/180)) ([0e3c044](https://github.com/forbiddenlink/mcp-server-studio/commit/0e3c044796f022b846be16f4b826aa678114e316))
+
 ## [1.2.2](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.2.1...v1.2.2) (2026-12-02)
 
 
