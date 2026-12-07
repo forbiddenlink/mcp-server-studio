@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.5](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.2.4...v1.2.5) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** raise minimatch override floor to the patched release ([#187](https://github.com/forbiddenlink/mcp-server-studio/issues/187)) ([c157677](https://github.com/forbiddenlink/mcp-server-studio/commit/c1576774cbe3bed2e5aea203b2929055fe9e182c))
+* **release:** request workflows permission on the release app token ([#185](https://github.com/forbiddenlink/mcp-server-studio/issues/185)) ([0cd885b](https://github.com/forbiddenlink/mcp-server-studio/commit/0cd885bdabca2877a91f1e2dd3f63a22887d7eb5))
+
 ## [1.2.4](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.2.3...v1.2.4) (2026-12-06)
 
 
