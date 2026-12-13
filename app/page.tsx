@@ -366,6 +366,8 @@ export default function Home() {
                     size="sm"
                     className="bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white border-0 transition-colors"
                     disabled={serverConfig.tools.length === 0}
+                    aria-label="Export"
+                    title="Export"
                   >
                     <Download className="w-4 h-4 sm:mr-2" />
                     <span className="hidden sm:inline">Export</span>
