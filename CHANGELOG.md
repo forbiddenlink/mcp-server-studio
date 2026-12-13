@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.6](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.2.5...v1.2.6) (2026-12-13)
+
+
+### Bug Fixes
+
+* **a11y:** label the icon-only Export button on mobile ([#188](https://github.com/forbiddenlink/mcp-server-studio/issues/188)) ([4fe1c9d](https://github.com/forbiddenlink/mcp-server-studio/commit/4fe1c9d7a455d9fb227ce076e9387f96bd99e048))
+
 ## [1.2.5](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.2.4...v1.2.5) (2026-12-07)
 
 
