@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.7](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.2.6...v1.2.7) (2026-12-13)
+
+
+### Bug Fixes
+
+* **a11y:** label icon-only toolbar buttons on mobile ([#190](https://github.com/forbiddenlink/mcp-server-studio/issues/190)) ([9daa7be](https://github.com/forbiddenlink/mcp-server-studio/commit/9daa7beb580957a6b80d51ca2a535c34c09d2f99))
+
 ## [1.2.6](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.2.5...v1.2.6) (2026-12-13)
 
 
