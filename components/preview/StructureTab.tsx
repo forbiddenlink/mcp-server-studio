@@ -26,6 +26,8 @@ export function StructureTab() {
           size="icon-sm"
           onClick={handleCopy}
           disabled={serverConfig.tools.length === 0}
+          aria-label={copied ? 'Manifest copied' : 'Copy manifest'}
+          title="Copy manifest"
           className={copied ? 'text-[var(--success)] border-[var(--success)]/30' : ''}
         >
           {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}

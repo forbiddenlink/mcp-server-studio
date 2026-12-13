@@ -336,8 +336,11 @@ export default function Home() {
                 size="sm"
                 onClick={() => setShowMobilePreview(!showMobilePreview)}
                 className="lg:hidden"
+                aria-label="Open code preview panel"
+                title="Open code preview panel"
               >
-                <Code2 className="w-4 h-4 sm:mr-2" />
+                <Code2 className="w-4 h-4 mr-2" />
+                <span className="sm:hidden">Code</span>
                 <span className="hidden sm:inline">Preview</span>
               </Button>
               <Button
@@ -369,8 +372,8 @@ export default function Home() {
                     aria-label="Export"
                     title="Export"
                   >
-                    <Download className="w-4 h-4 sm:mr-2" />
-                    <span className="hidden sm:inline">Export</span>
+                    <Download className="w-4 h-4 mr-2" />
+                    <span>Export</span>
                     <ChevronDown className="w-3 h-3 ml-1" />
                   </Button>
                 </DropdownMenuTrigger>
