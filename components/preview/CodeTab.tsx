@@ -50,6 +50,8 @@ export function CodeTab() {
             size="sm"
             onClick={handleCopy}
             disabled={serverConfig.tools.length === 0}
+            aria-label={copied ? 'Code copied' : 'Copy code'}
+            title="Copy code"
           >
             {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
           </Button>
@@ -58,6 +60,8 @@ export function CodeTab() {
             size="sm"
             onClick={handleDownload}
             disabled={serverConfig.tools.length === 0}
+            aria-label="Download code"
+            title="Download code"
           >
             <Download className="w-4 h-4" />
           </Button>
