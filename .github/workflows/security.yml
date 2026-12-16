@@ -23,12 +23,9 @@ jobs:
 
       # SAST with Semgrep
       - name: Semgrep
-        uses: returntocorp/semgrep-action@713efdd345f3035192eaa63f56867b88e63e4e5d # v1
-        with:
-          config: >-
-            p/default
-            p/security-audit
-            p/secrets
+        run: |
+          python3 -m pip install --quiet semgrep
+          semgrep scan --config p/default --config p/security-audit --config p/secrets --error --metrics=off
         continue-on-error: true
 
       # Secret scanning with TruffleHog
