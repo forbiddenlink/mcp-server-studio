@@ -1,0 +1,15 @@
+# MCP Server Studio
+
+> MCP Server Studio is a visual builder for Model Context Protocol servers: design tools, resources and prompts on a canvas, test them in a simulator, and export TypeScript server code.
+
+It reduces the boilerplate of prototyping MCP servers. It can also convert OpenAPI operations into MCP tool definitions, and exports TypeScript, Docker and Railway-oriented bundles. The whole app is a single page.
+
+## Product
+
+- [MCP Server Studio](https://mcp-server-studio.vercel.app/): The visual builder, test simulator and code generator
+
+## Optional
+
+- [Getting started](https://github.com/forbiddenlink/mcp-server-studio/blob/main/docs/GETTING_STARTED.md): How to run and use the project
+- [Generated code guarantees](https://github.com/forbiddenlink/mcp-server-studio/blob/main/docs/GENERATED_CODE_GUARANTEES.md): What the exported server code does and does not guarantee
+- [GitHub repository](https://github.com/forbiddenlink/mcp-server-studio): Source code, README and issue tracker
