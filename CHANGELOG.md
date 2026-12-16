@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.0](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.2.7...v1.3.0) (2026-12-16)
+
+
+### Features
+
+* **seo:** add llms.txt for AI search ([#192](https://github.com/forbiddenlink/mcp-server-studio/issues/192)) ([bde9150](https://github.com/forbiddenlink/mcp-server-studio/commit/bde91504f0865576936c13fa6fec627b4e5ac295))
+
+
+### Bug Fixes
+
+* **deps:** patch vite and semver advisories ([#194](https://github.com/forbiddenlink/mcp-server-studio/issues/194)) ([0b959b7](https://github.com/forbiddenlink/mcp-server-studio/commit/0b959b74e7717543c4c16c8e787f6dbc167fcdb8))
+
 ## [1.2.7](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.2.6...v1.2.7) (2026-12-13)
 
 
