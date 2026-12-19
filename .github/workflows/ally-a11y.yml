@@ -18,9 +18,8 @@ jobs:
         continue-on-error: true
         uses: forbiddenlink/ally@1afd91a48a4be51548600a1f3070ebd01ca88240 # main
         with:
-          path: "."
+          url: "https://mcp-server-studio.vercel.app"
           threshold: "9999"
-          max-files: "500"
           output: ".ally"
       - name: Upload report
         if: always()
