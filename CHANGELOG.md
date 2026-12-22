@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.3.0...v1.3.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deps:** bump next to 16.5.3 (Dec 15 security release) ([#198](https://github.com/forbiddenlink/mcp-server-studio/issues/198)) ([3f1c312](https://github.com/forbiddenlink/mcp-server-studio/commit/3f1c312d388f269ac0729d95b6ae35d2329e9a74))
+
 ## [1.3.0](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.2.7...v1.3.0) (2026-12-16)
 
 
