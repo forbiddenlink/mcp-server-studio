@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.2](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.3.1...v1.3.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** raise hono to 4.13.26 ([#201](https://github.com/forbiddenlink/mcp-server-studio/issues/201)) ([29a191c](https://github.com/forbiddenlink/mcp-server-studio/commit/29a191c04eb49a4e53e64f64f6b10a4a7c4eced5))
+* **deps:** raise postcss-selector-parser to 7.2.1 ([#203](https://github.com/forbiddenlink/mcp-server-studio/issues/203)) ([ff1ae16](https://github.com/forbiddenlink/mcp-server-studio/commit/ff1ae1672ccd040e665e7f18fc6c3ca9c689f047))
+
 ## [1.3.1](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.3.0...v1.3.1) (2026-12-22)
 
 
