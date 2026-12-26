@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.3](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.3.2...v1.3.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* make exported servers compile, start and answer clients ([#204](https://github.com/forbiddenlink/mcp-server-studio/issues/204)) ([7b9edd1](https://github.com/forbiddenlink/mcp-server-studio/commit/7b9edd19f3927c799042373c053cd18d3fe2925a))
+
 ## [1.3.2](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.3.1...v1.3.2) (2026-12-23)
 
 
