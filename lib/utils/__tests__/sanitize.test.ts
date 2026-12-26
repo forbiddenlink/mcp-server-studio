@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  escapeComment,
   escapeDoubleQuoted,
   escapeMarkdown,
   escapeTemplateLiteral,
@@ -7,6 +8,12 @@ import {
 } from '../sanitize'
 
 describe('sanitize', () => {
+  describe('escapeComment', () => {
+    it('cannot close the comment or start a new line', () => {
+      expect(escapeComment('a */ b\nc')).toBe('a *\\/ b c')
+    })
+  })
+
   describe('escapeTemplateLiteral', () => {
     it('escapes backticks', () => {
       expect(escapeTemplateLiteral('hello`world')).toBe('hello\\`world')

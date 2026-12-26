@@ -14,7 +14,7 @@ export function generateRailwayJson(config: MCPServerConfig): string {
       buildCommand: 'npm run build',
     },
     deploy: {
-      startCommand: 'node build/index.js',
+      startCommand: isHttp ? 'env HOST=0.0.0.0 node build/index.js' : 'node build/index.js',
       healthcheckPath: isHttp ? '/health' : undefined,
       healthcheckTimeout: isHttp ? 30 : undefined,
       restartPolicyType: 'ON_FAILURE',
@@ -49,7 +49,7 @@ builder = "NIXPACKS"
 buildCommand = "npm run build"
 
 [deploy]
-startCommand = "node build/index.js"
+startCommand = "${isHttp ? 'env HOST=0.0.0.0 ' : ''}node build/index.js"
 restartPolicyType = "ON_FAILURE"
 restartPolicyMaxRetries = 3
 `
@@ -78,6 +78,8 @@ NODE_ENV=production
 
   if (isHttp) {
     env += `PORT=${port}
+# Required: the server does not start without it. Create one with: openssl rand -hex 32
+MCP_AUTH_TOKEN=
 `
   }
 
@@ -117,7 +119,14 @@ export function generateRailwayInstructions(config: MCPServerConfig): string {
 \`\`\`bash
 # Initialize new project (first time only)
 railway init
-
+${
+  isHttp
+    ? `
+# Set the access token (required: the server does not start without it)
+railway variables set MCP_AUTH_TOKEN="$(openssl rand -hex 32)"
+`
+    : ''
+}
 # Deploy
 railway up
 \`\`\`
@@ -133,7 +142,7 @@ railway up
 \`\`\`
 
 ## Generate Domain${isHttp ? '' : ' (HTTP transport only)'}
-\`\`\`bash
+${isHttp ? 'Clients must send the access token: `Authorization: Bearer <MCP_AUTH_TOKEN>`. Anyone who has it can call every tool.\n\n' : ''}\`\`\`bash
 railway domain
 \`\`\`
 

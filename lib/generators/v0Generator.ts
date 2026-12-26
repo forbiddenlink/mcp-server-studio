@@ -6,6 +6,7 @@
  */
 
 import type { MCPServerConfig } from '../types'
+import { escapeDoubleQuoted } from '../utils/sanitize'
 
 export interface V0Config {
   name: string
@@ -26,10 +27,11 @@ export function generateV0Config(config: MCPServerConfig): V0Config {
 
   return {
     name: serverName,
-    url: `https://mcp.${serverName.toLowerCase().replace(/\s+/g, '-')}.com`,
+    url: 'https://your-server.example.com/mcp', // Placeholder: the deployed address is not known here
     description,
     auth: {
-      type: 'none', // Default to no auth for starter servers
+      type: 'bearer',
+      token: 'YOUR_MCP_AUTH_TOKEN', // Placeholder: must match MCP_AUTH_TOKEN on the server
     },
   }
 }
@@ -43,15 +45,17 @@ export function generateV0IntegrationCode(config: MCPServerConfig): string {
 
   return `import { v0 } from "v0-sdk";
 
-// Configure your MCP server
+// Replace the URL with your deployed server's address
 const server = await v0.mcpServers.create({
-  name: "${v0Config.name}",
+  name: "${escapeDoubleQuoted(v0Config.name)}",
   url: "${v0Config.url}",
+  // The same token the server was started with
+  auth: { type: "bearer", token: process.env.MCP_AUTH_TOKEN ?? "" },
 });
 
 // Use in a v0 chat session
 await v0.chats.create({
-  message: "Build a ${serverName} integration",
+  message: "Build a ${escapeDoubleQuoted(serverName)} integration",
   mcpServerIds: [server.id],
 });`
 }
@@ -69,7 +73,7 @@ This MCP server is compatible with [Vercel v0 API](https://v0.app/docs/api/platf
 
 ### Quick Start
 
-1. **Deploy your MCP server** (choose one):
+1. **Deploy your MCP server** (choose one). Set \`MCP_AUTH_TOKEN\` on the server to a long random value, such as the output of \`openssl rand -hex 32\`. Set the same value where you run the code below.
    \`\`\`bash
    # Deploy to Railway
    railway up
@@ -123,6 +127,8 @@ export function generateV0Bundle(config: MCPServerConfig): V0Bundle {
 
 ## 1. Deploy Your Server
 
+Set \`MCP_AUTH_TOKEN\` on the server to a long random value, such as the output of \`openssl rand -hex 32\`. Set the same value where you run the code below.
+
 Choose your deployment method:
 
 ### Option A: Railway (Recommended)
@@ -138,6 +144,7 @@ docker-compose up -d
 ### Option C: Node.js
 \`\`\`bash
 pnpm install
+pnpm build
 pnpm start
 \`\`\`
 

@@ -132,9 +132,9 @@ describe('readmeGenerator', () => {
 
       const readme = generateReadme(httpConfig)
       expect(readme).toContain('Transport: http')
-      expect(readme).toContain('HTTP/SSE transport')
+      expect(readme).toContain('Streamable HTTP transport')
       expect(readme).toContain('port 8080')
-      expect(readme).toContain('/sse')
+      expect(readme).toContain('/mcp')
       expect(readme).toContain('/health')
     })
 
@@ -422,7 +422,24 @@ describe('readmeGenerator', () => {
     it('points to build output', () => {
       const config = generateClaudeDesktopConfig(basicConfig)
       const parsed = JSON.parse(config)
-      expect(parsed.mcpServers['test-mcp-server'].args).toContain('./build/index.js')
+      expect(parsed.mcpServers['test-mcp-server'].args[0]).toMatch(/^\/.*\/build\/index\.js$/)
+    })
+
+    it('connects to an HTTP server through mcp-remote', () => {
+      const config = { ...basicConfig, transport: 'http' as const, httpPort: 8080 }
+      const parsed = JSON.parse(generateClaudeDesktopConfig(config))
+      expect(parsed.mcpServers['test-mcp-server']).toEqual({
+        command: 'npx',
+        args: [
+          '-y',
+          'mcp-remote',
+          'http://localhost:8080/mcp',
+          '--header',
+          // biome-ignore lint/suspicious/noTemplateCurlyInString: mcp-remote fills this in from env
+          'Authorization:${AUTH_HEADER}',
+        ],
+        env: { AUTH_HEADER: 'Bearer YOUR_MCP_AUTH_TOKEN' },
+      })
     })
   })
 

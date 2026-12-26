@@ -49,7 +49,7 @@ production-ready TypeScript MCP server code. It is a single-page Next.js app wit
 - `components/ui/` - shadcn-style primitives plus `ai-generator`, `command-palette`,
   `import-dialog`, `template-gallery`
 - `lib/generators/` - pure `MCPServerConfig -> string` functions: `mcpServerGenerator.ts`
-  (full TS server, stdio or HTTP/SSE), `manifestGenerator.ts`, `dockerGenerator.ts`,
+  (full TS server, stdio or Streamable HTTP), `manifestGenerator.ts`, `dockerGenerator.ts`,
   `railwayGenerator.ts`, `readmeGenerator.ts`, `v0Generator.ts` (Vercel v0 API MCP config),
   `exportBundler.ts` (orchestrates bundles), `zipCreator.ts`, `aiToolGenerator.ts` (heuristic
   natural-language-to-tool parsing, no LLM call)
@@ -78,8 +78,9 @@ production-ready TypeScript MCP server code. It is a single-page Next.js app wit
   generics don't fit memo'd components) - leave them.
 - ID convention: `tool-{timestamp}`, `resource-{uuid}`, `prompt-{uuid}`.
 - Transport modes (`stdio` vs `http`) produce substantially different generated server code in
-  `mcpServerGenerator.ts` (HTTP adds Express, SSE, health checks, CORS). Test both when
-  changing that generator.
+  `mcpServerGenerator.ts` (HTTP adds Express, sessions on `/mcp`, health checks, CORS). Test both when
+  changing that generator: `exportRuns.test.ts` installs, compiles and starts each one
+  (needs npm registry access).
 - Parameter constraints flow through three parallel systems - Zod schema generation, JSON
   Schema manifest, and runtime validation - plus the README generator. Update all four
   together.

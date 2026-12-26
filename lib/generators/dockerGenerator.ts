@@ -17,7 +17,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install all dependencies (including devDependencies for build)
-RUN npm ci
+RUN npm install
 
 # Copy source files
 COPY tsconfig.json ./
@@ -39,7 +39,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install production dependencies only
-RUN npm ci --omit=dev && \\
+RUN npm install --omit=dev && \\
     npm cache clean --force
 
 # Copy built files from builder stage
@@ -59,10 +59,12 @@ EXPOSE ${port}
 # Set environment variables
 ENV NODE_ENV=production
 ENV PORT=${port}
+# Accept connections from outside the container. The server then needs MCP_AUTH_TOKEN at run time.
+ENV HOST=0.0.0.0
 
 # Health check for HTTP transport
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \\
-  CMD wget --no-verbose --tries=1 --spider http://localhost:${port}/health || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:${port}/health || exit 1
 
 `
     : `# Set environment variables
@@ -147,7 +149,7 @@ services:
   }
 
   return `# Docker Compose for ${config.name}
-# Run: docker-compose up -d
+# Run: MCP_AUTH_TOKEN=your-token docker-compose up -d
 
 version: "3.8"
 
@@ -158,13 +160,15 @@ services:
       dockerfile: Dockerfile
     container_name: ${serviceName}
     ports:
-      - "${port}:${port}"
+      # Reachable from this machine only
+      - "127.0.0.1:${port}:${port}"
     environment:
       - NODE_ENV=production
       - PORT=${port}
+      - MCP_AUTH_TOKEN=\${MCP_AUTH_TOKEN:?Set MCP_AUTH_TOKEN to a long random value}
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:${port}/health"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:${port}/health"]
       interval: 30s
       timeout: 10s
       retries: 3
