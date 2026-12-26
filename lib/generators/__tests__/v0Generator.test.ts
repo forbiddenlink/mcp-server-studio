@@ -64,10 +64,10 @@ describe('v0Generator', () => {
       expect(config.description).toContain('0 prompts')
     })
 
-    it('defaults auth to none', () => {
+    it('sends the server access token', () => {
       const config = generateV0Config(mockConfig)
 
-      expect(config.auth?.type).toBe('none')
+      expect(config.auth).toEqual({ type: 'bearer', token: 'YOUR_MCP_AUTH_TOKEN' })
     })
 
     it('handles missing server name', () => {
@@ -88,6 +88,7 @@ describe('v0Generator', () => {
 
       expect(code).toContain('import { v0 } from "v0-sdk"')
       expect(code).toContain('v0.mcpServers.create')
+      expect(code).toContain('token: process.env.MCP_AUTH_TOKEN')
       expect(code).toContain('v0.chats.create')
     })
 
