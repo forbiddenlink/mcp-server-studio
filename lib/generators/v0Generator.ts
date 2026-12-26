@@ -6,6 +6,7 @@
  */
 
 import type { MCPServerConfig } from '../types'
+import { escapeDoubleQuoted } from '../utils/sanitize'
 
 export interface V0Config {
   name: string
@@ -26,7 +27,7 @@ export function generateV0Config(config: MCPServerConfig): V0Config {
 
   return {
     name: serverName,
-    url: `https://mcp.${serverName.toLowerCase().replace(/\s+/g, '-')}.com`,
+    url: 'https://your-server.example.com/mcp', // Placeholder: the deployed address is not known here
     description,
     auth: {
       type: 'none', // Default to no auth for starter servers
@@ -43,15 +44,15 @@ export function generateV0IntegrationCode(config: MCPServerConfig): string {
 
   return `import { v0 } from "v0-sdk";
 
-// Configure your MCP server
+// Replace the URL with your deployed server's address
 const server = await v0.mcpServers.create({
-  name: "${v0Config.name}",
+  name: "${escapeDoubleQuoted(v0Config.name)}",
   url: "${v0Config.url}",
 });
 
 // Use in a v0 chat session
 await v0.chats.create({
-  message: "Build a ${serverName} integration",
+  message: "Build a ${escapeDoubleQuoted(serverName)} integration",
   mcpServerIds: [server.id],
 });`
 }
@@ -138,6 +139,7 @@ docker-compose up -d
 ### Option C: Node.js
 \`\`\`bash
 pnpm install
+pnpm build
 pnpm start
 \`\`\`
 

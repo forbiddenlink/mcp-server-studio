@@ -59,15 +59,15 @@ describe('mcpServerGenerator', () => {
     it('generates main() with stdio transport', () => {
       const code = generateMCPServer(baseConfig)
       expect(code).toContain('new StdioServerTransport()')
-      expect(code).toContain('server.connect(transport)')
+      expect(code).toContain('createServer().connect(transport)')
     })
   })
 
   describe('HTTP transport', () => {
-    it('generates imports for HTTP/SSE', () => {
+    it('generates imports for Streamable HTTP', () => {
       const config = { ...baseConfig, transport: 'http' as const }
       const code = generateMCPServer(config)
-      expect(code).toContain('SSEServerTransport')
+      expect(code).toContain('StreamableHTTPServerTransport')
       expect(code).toContain('express')
       expect(code).toContain('cors')
     })
@@ -79,11 +79,11 @@ describe('mcpServerGenerator', () => {
       expect(code).toContain('status')
     })
 
-    it('generates SSE and message endpoints', () => {
+    it('generates the MCP endpoint', () => {
       const config = { ...baseConfig, transport: 'http' as const }
       const code = generateMCPServer(config)
-      expect(code).toContain('/sse')
-      expect(code).toContain('/messages')
+      expect(code).toContain('app.post("/mcp"')
+      expect(code).not.toContain('/sse')
     })
 
     it('uses configured port', () => {
@@ -102,10 +102,10 @@ describe('mcpServerGenerator', () => {
       expect(code).toContain('z.number()')
     })
 
-    it('generates tool registration with server.tool()', () => {
+    it('generates tool registration with server.registerTool()', () => {
       const config = { ...baseConfig, tools: [sampleTool] }
       const code = generateMCPServer(config)
-      expect(code).toContain('server.tool(')
+      expect(code).toContain('server.registerTool(')
       expect(code).toContain('"search_users"')
     })
 
@@ -116,7 +116,8 @@ describe('mcpServerGenerator', () => {
     })
 
     it('handles optional parameters with .optional()', () => {
-      const config = { ...baseConfig, tools: [sampleTool] }
+      const parameters = [{ name: 'q', type: 'string' as const, description: '', required: false }]
+      const config = { ...baseConfig, tools: [{ ...sampleTool, parameters }] }
       const code = generateMCPServer(config)
       expect(code).toContain('.optional()')
     })
@@ -125,6 +126,7 @@ describe('mcpServerGenerator', () => {
       const config = { ...baseConfig, tools: [sampleTool] }
       const code = generateMCPServer(config)
       expect(code).toContain('.default(10)')
+      expect(code).not.toContain('.default(10).optional()')
     })
 
     it('includes tools capability when tools exist', () => {
@@ -145,7 +147,7 @@ describe('mcpServerGenerator', () => {
     it('generates resource registration', () => {
       const config = { ...baseConfig, resources: [sampleResource] }
       const code = generateMCPServer(config)
-      expect(code).toContain('server.resource(')
+      expect(code).toContain('server.registerResource(')
       expect(code).toContain('"user_schema"')
       expect(code).toContain('db://users/schema')
     })
@@ -161,7 +163,7 @@ describe('mcpServerGenerator', () => {
     it('generates prompt schema and registration', () => {
       const config = { ...baseConfig, prompts: [samplePrompt] }
       const code = generateMCPServer(config)
-      expect(code).toContain('server.prompt(')
+      expect(code).toContain('server.registerPrompt(')
       expect(code).toContain('"code_review"')
       expect(code).toContain('PromptSchema')
     })
@@ -189,7 +191,7 @@ describe('mcpServerGenerator', () => {
       const code = generateMCPServer(config)
       expect(code).toContain('createMessage')
       expect(code).toContain('maxTokens: 1000')
-      expect(code).toContain('sampling: {}')
+      expect(code).toContain('modelPreferences')
     })
 
     it('generates elicitation code for form mode', () => {
@@ -208,7 +210,6 @@ describe('mcpServerGenerator', () => {
       const code = generateMCPServer(config)
       expect(code).toContain('elicitInput')
       expect(code).toContain('form')
-      expect(code).toContain('elicitation: {}')
     })
 
     it('generates elicitation code for URL mode', () => {
@@ -243,9 +244,9 @@ describe('mcpServerGenerator', () => {
         prompts: [samplePrompt],
       }
       const code = generateMCPServer(config)
-      expect(code).toContain('server.tool(')
-      expect(code).toContain('server.resource(')
-      expect(code).toContain('server.prompt(')
+      expect(code).toContain('server.registerTool(')
+      expect(code).toContain('server.registerResource(')
+      expect(code).toContain('server.registerPrompt(')
     })
 
     it('escapes special characters in descriptions', () => {

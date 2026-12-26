@@ -37,6 +37,14 @@ export function escapeDoubleQuoted(str: string): string {
 }
 
 /**
+ * Escapes a string for safe interpolation inside a generated comment, block
+ * or single-line: it can neither close the comment nor start a new line.
+ */
+export function escapeComment(str: string): string {
+  return str.replace(/[\r\n\u2028\u2029]+/g, ' ').replace(/\*\//g, '*\\/')
+}
+
+/**
  * Sanitizes a string for use as a code identifier (variable/function name).
  * Strips anything that isn't alphanumeric or underscore, ensures it starts
  * with a letter or underscore.

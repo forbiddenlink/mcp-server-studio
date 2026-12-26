@@ -8,13 +8,74 @@ import type {
   SamplingConfig,
   TransportType,
 } from '../types'
-import { escapeDoubleQuoted, escapeTemplateLiteral, sanitizeIdentifier } from '../utils/sanitize'
+import {
+  escapeComment,
+  escapeDoubleQuoted,
+  escapeTemplateLiteral,
+  sanitizeIdentifier,
+} from '../utils/sanitize'
 
 /**
  * Converts a name to snake_case for MCP tool identifiers
  */
 function toSnakeCase(name: string): string {
   return sanitizeIdentifier(name)
+}
+
+/**
+ * Gives every entry a distinct snake_case id: the SDK throws when two tools share a name.
+ */
+function uniqueIds(entries: { name: string }[]): string[] {
+  const used = new Set<string>()
+  return entries.map((entry) => {
+    const base = toSnakeCase(entry.name)
+    let id = base
+    for (let n = 2; used.has(id); n++) id = `${base}_${n}`
+    used.add(id)
+    return id
+  })
+}
+
+function schemaNameFor(id: string, suffix: string): string {
+  return `${id.charAt(0).toUpperCase() + id.slice(1).replace(/_([a-z])/g, (_, c) => c.toUpperCase())}${suffix}`
+}
+
+function quote(value: string): string {
+  return `"${escapeDoubleQuoted(value)}"`
+}
+
+const IDENTIFIER = /^[A-Za-z_$][\w$]*$/
+
+// Names a handler parameter cannot take: reserved words, plus what the handler body uses.
+const RESERVED = new Set(
+  (
+    'arguments await break case catch class const continue debugger default delete do else enum ' +
+    'eval export extends false finally for function if implements import in instanceof interface ' +
+    'let new null package private protected public return static super switch this throw true try ' +
+    'typeof var void while with yield server console randomUUID String Error'
+  ).split(' ')
+)
+
+function propertyKey(name: string): string {
+  return IDENTIFIER.test(name) ? name : quote(name)
+}
+
+/**
+ * Builds the handler's destructured argument, renaming parameters that are not valid variables
+ */
+function destructureParams(params: MCPParameter[]): string {
+  if (params.length === 0) return '_args'
+
+  const used = new Set(params.map((p) => p.name))
+  const bindings = params.map((p) => {
+    if (IDENTIFIER.test(p.name) && !RESERVED.has(p.name)) return p.name
+    const base = `_${p.name.replace(/[^A-Za-z0-9_$]/g, '_')}`
+    let binding = base
+    for (let n = 2; used.has(binding); n++) binding = `${base}_${n}`
+    used.add(binding)
+    return `${propertyKey(p.name)}: ${binding}`
+  })
+  return `{ ${bindings.join(', ')} }`
 }
 
 /**
@@ -32,7 +93,7 @@ function typeToZodSchema(param: MCPParameter): string {
       case 'array':
         return buildArraySchema(param)
       case 'object':
-        return 'z.record(z.unknown())'
+        return 'z.record(z.string(), z.unknown())'
       default:
         return 'z.unknown()'
     }
@@ -46,7 +107,8 @@ function typeToZodSchema(param: MCPParameter): string {
       ? `${withDescription}.default(${formatDefaultValue(param.default)})`
       : withDescription
 
-  return param.required ? withDefault : `${withDefault}.optional()`
+  // .default() already accepts a missing value; .optional() after it would skip the default
+  return param.required || param.default !== undefined ? withDefault : `${withDefault}.optional()`
 }
 
 /**
@@ -112,9 +174,7 @@ function buildStringSchema(param: MCPParameter): string {
 
   // Handle pattern constraint
   if (param.pattern) {
-    // Escape backslashes for the regex string
-    const escapedPattern = param.pattern.replace(/\\/g, '\\\\')
-    constraints.push(`.regex(new RegExp("${escapedPattern}"))`)
+    constraints.push(`.regex(new RegExp(${quote(param.pattern)}))`)
   }
 
   return `z.string()${constraints.join('')}`
@@ -163,17 +223,25 @@ function buildArraySchema(param: MCPParameter): string {
 /**
  * Generates Zod schema definition for a tool's parameters
  */
-function generateZodSchema(tool: MCPTool): string {
-  const toolId = toSnakeCase(tool.name)
-  const schemaName = `${toolId.charAt(0).toUpperCase() + toolId.slice(1).replace(/_([a-z])/g, (_, c) => c.toUpperCase())}Schema`
+function generateZodSchema(tool: MCPTool, toolId: string): string {
+  const schemaName = schemaNameFor(toolId, 'Schema')
 
   if (tool.parameters.length === 0) {
     return `const ${schemaName} = z.object({});`
   }
 
-  const properties = tool.parameters.map((p) => `  ${p.name}: ${typeToZodSchema(p)}`).join(',\n')
+  const properties = tool.parameters
+    .map((p) => `  ${propertyKey(p.name)}: ${typeToZodSchema(p)}`)
+    .join(',\n')
 
   return `const ${schemaName} = z.object({\n${properties}\n});`
+}
+
+// The SDK takes model preferences as priorities from 0 to 1
+const MODEL_PREFERENCES: Record<NonNullable<SamplingConfig['modelHint']>, string> = {
+  fastest: '{ speedPriority: 1 }',
+  balanced: '{ speedPriority: 0.5, intelligencePriority: 0.5 }',
+  smartest: '{ intelligencePriority: 1 }',
 }
 
 /**
@@ -186,8 +254,9 @@ function generateSamplingCode(config: SamplingConfig): string {
     options.push(`temperature: ${config.temperature}`)
   }
 
-  if (config.modelHint) {
-    options.push(`modelHint: "${config.modelHint}"`)
+  const modelPreferences = config.modelHint && MODEL_PREFERENCES[config.modelHint]
+  if (modelPreferences) {
+    options.push(`modelPreferences: ${modelPreferences}`)
   }
 
   if (config.systemPrompt) {
@@ -196,7 +265,7 @@ function generateSamplingCode(config: SamplingConfig): string {
 
   return `
       // Request LLM sampling from client
-      const samplingResult = await server.createMessage({
+      const samplingResult = await server.server.createMessage({
         messages: [
           {
             role: "user",
@@ -221,16 +290,17 @@ function generateElicitationCode(config: ElicitationConfig): string {
   if (config.mode === 'url') {
     return `
       // Request user input via URL
-      const elicitResult = await server.elicitInput({
+      const elicitResult = await server.server.elicitInput({
         mode: "url",
         message: "${escapeDoubleQuoted(config.message)}",
         url: "${escapeDoubleQuoted(config.url || '')}",
+        elicitationId: randomUUID(),
       });
 
       // Handle elicitation result
-      if (elicitResult.action === "cancel") {
+      if (elicitResult.action !== "accept") {
         return {
-          content: [{ type: "text", text: "User cancelled the operation" }],
+          content: [{ type: "text", text: "User declined or cancelled the operation" }],
           isError: true,
         };
       }
@@ -239,20 +309,20 @@ function generateElicitationCode(config: ElicitationConfig): string {
 
   // Form mode
   const schemaProperties: string[] = (config.formFields || []).map((field) => {
-    const prop: string[] = [`type: "${field.type}"`]
+    const prop: string[] = [`type: ${quote(field.type)}`]
     if (field.description) {
       prop.push(`description: "${escapeDoubleQuoted(field.description)}"`)
     }
-    return `${field.name}: { ${prop.join(', ')} }`
+    return `${propertyKey(field.name)}: { ${prop.join(', ')} }`
   })
 
   const requiredFields = (config.formFields || [])
     .filter((f) => f.required)
-    .map((f) => `"${f.name}"`)
+    .map((f) => quote(f.name))
 
   return `
       // Request user input via form
-      const elicitResult = await server.elicitInput({
+      const elicitResult = await server.server.elicitInput({
         mode: "form",
         message: "${escapeDoubleQuoted(config.message)}",
         requestedSchema: {
@@ -265,9 +335,9 @@ function generateElicitationCode(config: ElicitationConfig): string {
       });
 
       // Handle elicitation result
-      if (elicitResult.action === "cancel") {
+      if (elicitResult.action !== "accept") {
         return {
-          content: [{ type: "text", text: "User cancelled the operation" }],
+          content: [{ type: "text", text: "User declined or cancelled the operation" }],
           isError: true,
         };
       }
@@ -277,15 +347,11 @@ function generateElicitationCode(config: ElicitationConfig): string {
 }
 
 /**
- * Generates the tool registration code using server.tool()
+ * Generates the tool registration code using server.registerTool()
  */
-function generateToolRegistration(tool: MCPTool): string {
-  const toolId = toSnakeCase(tool.name)
-  const schemaName = `${toolId.charAt(0).toUpperCase() + toolId.slice(1).replace(/_([a-z])/g, (_, c) => c.toUpperCase())}Schema`
-
-  // Build the parameter destructuring
-  const paramNames = tool.parameters.map((p) => p.name).join(', ')
-  const handlerParams = tool.parameters.length > 0 ? `{ ${paramNames} }` : '_args'
+function generateToolRegistration(tool: MCPTool, toolId: string): string {
+  const schemaName = schemaNameFor(toolId, 'Schema')
+  const handlerParams = destructureParams(tool.parameters)
 
   // Generate capability code blocks
   const samplingCode = tool.sampling?.enabled ? generateSamplingCode(tool.sampling) : ''
@@ -300,23 +366,26 @@ function generateToolRegistration(tool: MCPTool): string {
     capabilities.length > 0 ? `\n * Capabilities: ${capabilities.join(', ')}` : ''
 
   return `/**
- * ${tool.icon} ${tool.name}
- * ${tool.description}${capabilitiesComment}
+ * ${escapeComment(`${tool.icon} ${tool.name}`)}
+ * ${escapeComment(tool.description)}${capabilitiesComment}
  */
-server.tool(
+server.registerTool(
   "${toolId}",
-  ${schemaName}.shape,
+  {
+    description: ${quote(tool.description)},
+    inputSchema: ${schemaName}.shape,
+  },
   async (${handlerParams}) => {
     try {
       console.error(\`[${toolId}] Tool invoked\`);
 ${elicitationCode}${samplingCode}
-      // TODO: Implement ${tool.name} logic here
+      // TODO: Implement ${escapeComment(tool.name)} logic here
 
       return {
         content: [
           {
             type: "text",
-            text: \`${escapeTemplateLiteral(tool.name)} executed successfully\`,
+            text: ${quote(`${tool.name} executed successfully`)},
           },
         ],
       };
@@ -327,7 +396,7 @@ ${elicitationCode}${samplingCode}
         content: [
           {
             type: "text",
-            text: \`Error executing ${escapeTemplateLiteral(tool.name)}: \${errorMessage}\`,
+            text: ${quote(`Error executing ${tool.name}: `)} + errorMessage,
           },
         ],
         isError: true,
@@ -340,17 +409,19 @@ ${elicitationCode}${samplingCode}
 /**
  * Generates resource registration code
  */
-function generateResourceRegistration(resource: MCPResource): string {
-  const resourceId = toSnakeCase(resource.name)
-
+function generateResourceRegistration(resource: MCPResource, resourceId: string): string {
   return `/**
- * Resource: ${resource.name}
- * ${resource.description}
- * URI: ${resource.uri}
+ * Resource: ${escapeComment(resource.name)}
+ * ${escapeComment(resource.description)}
+ * URI: ${escapeComment(resource.uri)}
  */
-server.resource(
+server.registerResource(
   "${resourceId}",
-  "${resource.uri}",
+  ${quote(resource.uri)},
+  {
+    description: ${quote(resource.description)},
+    mimeType: ${quote(resource.mimeType)},
+  },
   async () => {
     try {
       console.error(\`[resource:${resourceId}] Fetching resource\`);
@@ -360,8 +431,8 @@ server.resource(
       return {
         contents: [
           {
-            uri: "${resource.uri}",
-            mimeType: "${resource.mimeType}",
+            uri: ${quote(resource.uri)},
+            mimeType: ${quote(resource.mimeType)},
             text: "Resource content goes here",
           },
         ],
@@ -376,17 +447,38 @@ server.resource(
 }
 
 /**
+ * MCP clients send every prompt argument as a string, so other types are parsed first
+ */
+function promptArgumentSchema(param: MCPParameter): string {
+  const schema = typeToZodSchema(param)
+  return param.type === 'string' ? schema : `z.preprocess(parsePromptArgument, ${schema})`
+}
+
+const PARSE_PROMPT_ARGUMENT = `// Prompt arguments arrive as strings
+function parsePromptArgument(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+}
+
+`
+
+/**
  * Generates Zod schema for a prompt's arguments
  */
-function generatePromptSchema(prompt: MCPPrompt): string {
-  const promptId = toSnakeCase(prompt.name)
-  const schemaName = `${promptId.charAt(0).toUpperCase() + promptId.slice(1).replace(/_([a-z])/g, (_, c) => c.toUpperCase())}PromptSchema`
+function generatePromptSchema(prompt: MCPPrompt, promptId: string): string {
+  const schemaName = schemaNameFor(promptId, 'PromptSchema')
 
   if (prompt.arguments.length === 0) {
     return `const ${schemaName} = z.object({});`
   }
 
-  const properties = prompt.arguments.map((p) => `  ${p.name}: ${typeToZodSchema(p)}`).join(',\n')
+  const properties = prompt.arguments
+    .map((p) => `  ${propertyKey(p.name)}: ${promptArgumentSchema(p)}`)
+    .join(',\n')
 
   return `const ${schemaName} = z.object({\n${properties}\n});`
 }
@@ -394,20 +486,20 @@ function generatePromptSchema(prompt: MCPPrompt): string {
 /**
  * Generates prompt registration code
  */
-function generatePromptRegistration(prompt: MCPPrompt): string {
-  const promptId = toSnakeCase(prompt.name)
-  const schemaName = `${promptId.charAt(0).toUpperCase() + promptId.slice(1).replace(/_([a-z])/g, (_, c) => c.toUpperCase())}PromptSchema`
-
-  const paramNames = prompt.arguments.map((p) => p.name).join(', ')
-  const handlerParams = prompt.arguments.length > 0 ? `{ ${paramNames} }` : '_args'
+function generatePromptRegistration(prompt: MCPPrompt, promptId: string): string {
+  const schemaName = schemaNameFor(promptId, 'PromptSchema')
+  const handlerParams = destructureParams(prompt.arguments)
 
   return `/**
- * Prompt: ${prompt.name}
- * ${prompt.description}
+ * Prompt: ${escapeComment(prompt.name)}
+ * ${escapeComment(prompt.description)}
  */
-server.prompt(
+server.registerPrompt(
   "${promptId}",
-  ${schemaName}.shape,
+  {
+    description: ${quote(prompt.description)},
+    argsSchema: ${schemaName}.shape,
+  },
   async (${handlerParams}) => {
     try {
       console.error(\`[prompt:${promptId}] Generating prompt\`);
@@ -420,7 +512,7 @@ server.prompt(
             role: "user",
             content: {
               type: "text",
-      text: "${escapeDoubleQuoted(prompt.description)}",
+              text: ${quote(prompt.description)},
             },
           },
         ],
@@ -437,16 +529,19 @@ server.prompt(
 /**
  * Generates imports based on transport type
  */
-function generateImports(transport: TransportType): string {
+function generateImports(transport: TransportType, usesRandomUUID: boolean): string {
   if (transport === 'http') {
-    return `import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
-import express, { Request, Response } from "express";
+    return `import { randomUUID } from "node:crypto";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
+import express, { type Request, type Response } from "express";
 import cors from "cors";
 import { z } from "zod";`
   }
 
-  return `import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+  const cryptoImport = usesRandomUUID ? 'import { randomUUID } from "node:crypto";\n' : ''
+  return `${cryptoImport}import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";`
 }
@@ -466,7 +561,8 @@ function generateServerStartup(config: MCPServerConfig): string {
 // ============================================================================
 
 const app = express();
-app.use(cors());
+// Browser clients need to read the session header
+app.use(cors({ exposedHeaders: ["mcp-session-id"] }));
 app.use(express.json());
 
 // Health check endpoint
@@ -474,47 +570,69 @@ app.get("/health", (_req: Request, res: Response) => {
   res.json({ status: "ok", server: "${safeNameDQ}", version: "${safeVersionDQ}" });
 });
 
-// Store active transports for cleanup
-const transports: Map<string, SSEServerTransport> = new Map();
+// Each client session gets its own transport and server
+const transports = new Map<string, StreamableHTTPServerTransport>();
 
-// SSE endpoint for MCP communication
-app.get("/sse", async (req: Request, res: Response) => {
-  console.error(\`[${safeName}] New SSE connection\`);
+function rejectRequest(res: Response, status: number, message: string): void {
+  res.status(status).json({ jsonrpc: "2.0", error: { code: -32000, message }, id: null });
+}
 
-  const transport = new SSEServerTransport("/messages", res);
-  const sessionId = crypto.randomUUID();
-  transports.set(sessionId, transport);
-
-  res.on("close", () => {
-    console.error(\`[${safeName}] SSE connection closed\`);
-    transports.delete(sessionId);
-  });
-
-  await server.connect(transport);
-});
-
-// Message endpoint for client-to-server communication
-app.post("/messages", async (req: Request, res: Response) => {
-  // Find the transport for this session (simplified - in production use session ID)
-  const transport = Array.from(transports.values())[0];
-  if (!transport) {
-    res.status(400).json({ error: "No active SSE connection" });
+app.post("/mcp", async (req: Request, res: Response) => {
+  const sessionId = req.header("mcp-session-id");
+  const existing = sessionId ? transports.get(sessionId) : undefined;
+  if (existing) {
+    await existing.handleRequest(req, res, req.body);
+    return;
+  }
+  if (sessionId) {
+    rejectRequest(res, 404, "Session not found");
+    return;
+  }
+  if (!isInitializeRequest(req.body)) {
+    rejectRequest(res, 400, "Missing mcp-session-id header");
     return;
   }
 
-  await transport.handlePostMessage(req, res);
+  const transport = new StreamableHTTPServerTransport({
+    sessionIdGenerator: () => randomUUID(),
+    onsessioninitialized: (id) => {
+      transports.set(id, transport);
+    },
+  });
+  transport.onclose = () => {
+    if (transport.sessionId) transports.delete(transport.sessionId);
+  };
+  await createServer().connect(transport);
+  await transport.handleRequest(req, res, req.body);
 });
 
+// GET opens the server-to-client stream, DELETE ends the session
+async function handleSessionRequest(req: Request, res: Response): Promise<void> {
+  const sessionId = req.header("mcp-session-id");
+  const transport = sessionId ? transports.get(sessionId) : undefined;
+  if (!transport) {
+    rejectRequest(res, sessionId ? 404 : 400, "Session not found");
+    return;
+  }
+  await transport.handleRequest(req, res);
+}
+
+app.get("/mcp", handleSessionRequest);
+app.delete("/mcp", handleSessionRequest);
+
 /**
- * Main entry point - starts the MCP server with HTTP/SSE transport
+ * Main entry point - starts the MCP server with Streamable HTTP transport
  */
 async function main(): Promise<void> {
   const PORT = process.env.PORT || ${port};
 
-  app.listen(PORT, () => {
-    console.error(\`[${safeName}] MCP server running on http://localhost:\${PORT}\`);
+  app.listen(PORT, (error?: Error) => {
+    if (error) {
+      console.error("[${safeNameDQ}] Failed to start:", error);
+      process.exit(1);
+    }
+    console.error(\`[${safeName}] MCP endpoint: http://localhost:\${PORT}/mcp\`);
     console.error(\`[${safeName}] Health check: http://localhost:\${PORT}/health\`);
-    console.error(\`[${safeName}] SSE endpoint: http://localhost:\${PORT}/sse\`);
   });
 }
 
@@ -533,7 +651,7 @@ main().catch((error) => {
  */
 async function main(): Promise<void> {
   const transport = new StdioServerTransport();
-  await server.connect(transport);
+  await createServer().connect(transport);
   console.error(\`[${safeName}] MCP server running on stdio\`);
 }
 
@@ -543,6 +661,10 @@ main().catch((error) => {
 });`
 }
 
+function indent(code: string): string {
+  return code.replace(/^(?=.)/gm, '  ')
+}
+
 /**
  * Generates a complete MCP server from the configuration
  */
@@ -550,44 +672,45 @@ export function generateMCPServer(config: MCPServerConfig): string {
   const transport = config.transport || 'stdio'
 
   // Generate Zod schemas
-  const toolSchemas = config.tools.map(generateZodSchema).join('\n\n')
-  const promptSchemas = (config.prompts || []).map(generatePromptSchema).join('\n\n')
+  const toolIds = uniqueIds(config.tools)
+  const promptIds = uniqueIds(config.prompts || [])
+  const resourceIds = uniqueIds(config.resources || [])
+  const toolSchemas = config.tools.map((t, i) => generateZodSchema(t, toolIds[i])).join('\n\n')
+  const promptSchemas = (config.prompts || [])
+    .map((p, i) => generatePromptSchema(p, promptIds[i]))
+    .join('\n\n')
+  const needsPromptParser = (config.prompts || []).some((p) =>
+    p.arguments.some((a) => a.type !== 'string')
+  )
 
   // Generate registrations
-  const toolRegistrations = config.tools.map(generateToolRegistration).join('\n\n')
-  const resourceRegistrations = (config.resources || [])
-    .map(generateResourceRegistration)
-    .join('\n\n')
-  const promptRegistrations = (config.prompts || []).map(generatePromptRegistration).join('\n\n')
+  const registrations = [
+    ...config.tools.map((t, i) => generateToolRegistration(t, toolIds[i])),
+    ...(config.resources || []).map((r, i) => generateResourceRegistration(r, resourceIds[i])),
+    ...(config.prompts || []).map((p, i) => generatePromptRegistration(p, promptIds[i])),
+  ].join('\n\n')
 
   // Determine capabilities based on what's configured
   const capabilities: string[] = []
   if (config.tools.length > 0) capabilities.push('tools: {}')
-  if (config.tools.some((t) => t.sampling?.enabled)) capabilities.push('sampling: {}')
-  if (config.tools.some((t) => t.elicitation?.enabled)) capabilities.push('elicitation: {}')
   if ((config.resources || []).length > 0) capabilities.push('resources: {}')
   if ((config.prompts || []).length > 0) capabilities.push('prompts: {}')
-  const capabilitiesStr = capabilities.join(',\n      ')
+  const capabilitiesStr = capabilities.length > 0 ? `{ ${capabilities.join(', ')} }` : '{}'
+  const usesRandomUUID = config.tools.some(
+    (t) => t.elicitation?.enabled && t.elicitation.mode === 'url'
+  )
 
-  return `${generateImports(transport)}
+  return `#!/usr/bin/env node
+${generateImports(transport, usesRandomUUID)}
 
 /**
- * ${config.name}
- * Version: ${config.version}
+ * ${escapeComment(config.name)}
+ * Version: ${escapeComment(config.version)}
  * Transport: ${transport}
  *
  * Generated by MCP Server Studio
  * https://mcp-server-studio.vercel.app
  */
-
-// Initialize MCP Server
-const server = new McpServer({
-  name: "${escapeDoubleQuoted(config.name)}",
-  version: "${escapeDoubleQuoted(config.version)}",
-  capabilities: {
-    ${capabilitiesStr}
-  },
-});
 
 // ============================================================================
 // Tool Schemas
@@ -601,34 +724,23 @@ ${
 // Prompt Schemas
 // ============================================================================
 
-${promptSchemas}`
+${needsPromptParser ? PARSE_PROMPT_ARGUMENT : ''}${promptSchemas}
+
+`
     : ''
-}
-
-// ============================================================================
-// Tool Registrations
+}// ============================================================================
+// MCP Server
 // ============================================================================
 
-${toolRegistrations || '// No tools registered'}
+function createServer(): McpServer {
+  const server = new McpServer(
+    { name: ${quote(config.name)}, version: ${quote(config.version)} },
+    { capabilities: ${capabilitiesStr} }
+  );
 
-${
-  resourceRegistrations
-    ? `// ============================================================================
-// Resource Registrations
-// ============================================================================
+${indent(registrations || '// No tools registered')}
 
-${resourceRegistrations}`
-    : ''
-}
-
-${
-  promptRegistrations
-    ? `// ============================================================================
-// Prompt Registrations
-// ============================================================================
-
-${promptRegistrations}`
-    : ''
+  return server;
 }
 
 ${generateServerStartup(config)}

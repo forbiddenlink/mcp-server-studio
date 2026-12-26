@@ -213,7 +213,7 @@ ${generateParameterDocs(prompt.arguments)}
   const configSection = isHttp
     ? `## Configuration
 
-This server uses HTTP/SSE transport and runs on port ${port}.
+This server uses Streamable HTTP transport and runs on port ${port}.
 
 For Claude Desktop, add to your \`claude_desktop_config.json\`:
 
@@ -221,14 +221,15 @@ For Claude Desktop, add to your \`claude_desktop_config.json\`:
 {
   "mcpServers": {
     "${config.name}": {
-      "url": "http://localhost:${port}/sse"
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "http://localhost:${port}/mcp"]
     }
   }
 }
 \`\`\`
 
-Or connect from any MCP client using the SSE endpoint:
-- SSE Endpoint: \`http://localhost:${port}/sse\`
+Or connect from any MCP client that supports Streamable HTTP:
+- MCP Endpoint: \`http://localhost:${port}/mcp\`
 - Health Check: \`http://localhost:${port}/health\``
     : `## Configuration
 
@@ -239,7 +240,7 @@ Add to your \`claude_desktop_config.json\`:
   "mcpServers": {
     "${config.name}": {
       "command": "node",
-      "args": ["${process.cwd()}/build/index.js"]
+      "args": ["/absolute/path/to/project/build/index.js"]
     }
   }
 }
@@ -252,7 +253,7 @@ Or for development:
   "mcpServers": {
     "${config.name}": {
       "command": "npx",
-      "args": ["tsx", "${process.cwd()}/src/index.ts"]
+      "args": ["tsx", "/absolute/path/to/project/src/index.ts"]
     }
   }
 }
@@ -330,16 +331,35 @@ MIT
  * Generates the claude_desktop_config.json snippet
  */
 export function generateClaudeDesktopConfig(config: MCPServerConfig): string {
-  const configObj = {
-    mcpServers: {
-      [config.name]: {
-        command: 'node',
-        args: ['./build/index.js'],
-      },
-    },
-  }
+  // Claude Desktop starts local commands only, so an HTTP server goes through mcp-remote
+  const server =
+    config.transport === 'http'
+      ? {
+          command: 'npx',
+          args: ['-y', 'mcp-remote', `http://localhost:${config.httpPort || 3000}/mcp`],
+        }
+      : { command: 'node', args: ['/absolute/path/to/project/build/index.js'] }
+  const configObj = { mcpServers: { [config.name]: server } }
 
   return JSON.stringify(configObj, null, 2)
+}
+
+/**
+ * npm refuses to install a package whose name or version is invalid
+ */
+function toPackageName(name: string): string {
+  return (
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, '-')
+      .replace(/^[._-]+|-+$/g, '') || 'mcp-server'
+  )
+}
+
+function toPackageVersion(version: string): string {
+  if (/^\d+\.\d+\.\d+(-[\w.-]+)?(\+[\w.-]+)?$/.test(version)) return version
+  const [major = 1, minor = 0, patch = 0] = version.match(/\d+/g) ?? []
+  return `${major}.${minor}.${patch}`
 }
 
 /**
@@ -347,11 +367,12 @@ export function generateClaudeDesktopConfig(config: MCPServerConfig): string {
  */
 export function generatePackageJson(config: MCPServerConfig): string {
   const isHttp = config.transport === 'http'
+  const packageName = toPackageName(config.name)
 
   // Base dependencies
   const dependencies: Record<string, string> = {
-    '@modelcontextprotocol/sdk': '^1.2.0',
-    zod: '^3.24.0',
+    '@modelcontextprotocol/sdk': '^1.32.0',
+    zod: '^3.25.0',
   }
 
   // Base devDependencies
@@ -364,20 +385,20 @@ export function generatePackageJson(config: MCPServerConfig): string {
 
   // Add HTTP transport dependencies
   if (isHttp) {
-    dependencies.express = '^4.21.0'
+    dependencies.express = '^5.1.0'
     dependencies.cors = '^2.8.5'
-    devDependencies['@types/express'] = '^4.17.21'
+    devDependencies['@types/express'] = '^5.0.0'
     devDependencies['@types/cors'] = '^2.8.17'
   }
 
   const packageObj = {
-    name: config.name,
-    version: config.version,
+    name: packageName,
+    version: toPackageVersion(config.version),
     description: `MCP Server: ${config.name}`,
     type: 'module',
     main: './build/index.js',
     bin: {
-      [config.name]: './build/index.js',
+      [packageName]: './build/index.js',
     },
     scripts: {
       build: 'tsc && chmod +x build/index.js',

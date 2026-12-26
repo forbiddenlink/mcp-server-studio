@@ -49,10 +49,10 @@ describe('v0Generator', () => {
       expect(config.name).toBe('Test Server')
     })
 
-    it('generates URL based on server name', () => {
+    it('uses a placeholder URL, not an invented domain', () => {
       const config = generateV0Config(mockConfig)
 
-      expect(config.url).toContain('test-server')
+      expect(config.url).toContain('example.com')
       expect(config.url).toMatch(/^https:\/\//)
     })
 
@@ -101,7 +101,7 @@ describe('v0Generator', () => {
       const code = generateV0IntegrationCode(mockConfig)
 
       expect(code).toContain('https://')
-      expect(code).toContain('test-server')
+      expect(code).toContain('https://your-server.example.com/mcp')
     })
 
     it('shows mcpServerIds array usage', () => {
