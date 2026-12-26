@@ -533,9 +533,10 @@ function generateImports(transport: TransportType, usesRandomUUID: boolean): str
   if (transport === 'http') {
     return `import { randomUUID } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { localhostHostValidation } from "@modelcontextprotocol/sdk/server/middleware/hostHeaderValidation.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
-import express, { type Request, type Response } from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
 import cors from "cors";
 import { z } from "zod";`
   }
@@ -561,8 +562,26 @@ function generateServerStartup(config: MCPServerConfig): string {
 // ============================================================================
 
 const app = express();
-// Browser clients need to read the session header
-app.use(cors({ exposedHeaders: ["mcp-session-id"] }));
+// Only this machine can connect unless HOST says otherwise
+const HOST = process.env.HOST || "127.0.0.1";
+
+// Web pages allowed to call this server, for example "https://app.example.com" (comma-separated)
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+// Without these checks, any website open in a browser could call a local server
+if (["127.0.0.1", "localhost", "::1"].includes(HOST)) app.use(localhostHostValidation());
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const origin = req.header("origin");
+  if (origin && !allowedOrigins.includes(origin)) {
+    rejectRequest(res, 403, "Origin not allowed");
+    return;
+  }
+  next();
+});
+app.use(cors({ origin: allowedOrigins, exposedHeaders: ["mcp-session-id"] }));
 app.use(express.json());
 
 // Health check endpoint
@@ -624,9 +643,9 @@ app.delete("/mcp", handleSessionRequest);
  * Main entry point - starts the MCP server with Streamable HTTP transport
  */
 async function main(): Promise<void> {
-  const PORT = process.env.PORT || ${port};
+  const PORT = Number(process.env.PORT) || ${port};
 
-  app.listen(PORT, (error?: Error) => {
+  app.listen(PORT, HOST, (error?: Error) => {
     if (error) {
       console.error("[${safeNameDQ}] Failed to start:", error);
       process.exit(1);

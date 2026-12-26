@@ -96,7 +96,7 @@ describe('dockerGenerator', () => {
 
     it('generates HTTP compose with port mapping', () => {
       const compose = generateDockerCompose(httpConfig)
-      expect(compose).toContain('"8080:8080"')
+      expect(compose).toContain('"127.0.0.1:8080:8080"')
       expect(compose).toContain('healthcheck')
     })
 

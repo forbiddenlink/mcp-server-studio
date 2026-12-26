@@ -33,8 +33,9 @@ Paths are relative to `lib/generators/__tests__/` unless stated.
 | 15 | The ZIP builder returns a non-empty `application/zip` blob for flat and nested file paths. | `zipCreator.test.ts` |
 | 16 | The generated README documents enum values, format, number range, string length and default values. | `constraints.test.ts` |
 | 17 | The Docker export installs, compiles, starts and answers an MCP client, for stdio and HTTP. The test configuration includes quotes, `*/` and newlines in text, parameter names that are not valid variables, and two tools with the same name. | `exportRuns.test.ts` |
+| 18 | An exported HTTP server refuses an `Origin` that is not allowed and, on its default address, a `Host` that is not local. | `exportRuns.test.ts` |
 
-That is 17 statements, each with a named test file.
+That is 18 statements, each with a named test file.
 
 ## Generated but not tested
 
@@ -54,7 +55,7 @@ These follow from the generated code as written. None is covered by a test.
 
 - **Generated code still needs a review.** User-supplied text is escaped in comments, strings and object keys, and row 17 tests a set of hostile values. That is not proof for every input. Read generated code before you run it, above all when someone else wrote the configuration.
 - **HTTP sessions live in memory.** They end when the process stops, and idle sessions are not expired. Running several instances needs sticky routing.
-- **No authentication or authorization.** The HTTP server enables `cors()` with default options, which allows any origin, and checks no credentials. Add your own before you expose it.
+- **No authentication or authorization.** The HTTP server listens on `127.0.0.1` by default and refuses browser requests from origins not listed in `ALLOWED_ORIGINS`. The Docker and Railway exports set `HOST=0.0.0.0`, so they accept outside connections and check no credentials. The Compose file publishes the port on `127.0.0.1` only. A Railway domain is public: add authentication before you create one.
 - **No rate limiting, input size limits or timeouts** beyond what the MCP SDK and Express apply by default.
 - **Container hardening is limited to what is listed above.** The non-root user is the only hardening feature tested. The base image tag `node:20-alpine` is not pinned to a digest, and no vulnerability scan covers the output.
 - **Dependency versions float within the ranges in `package.json`.** You get whatever version satisfies `^1.32.0` for the SDK at install time.

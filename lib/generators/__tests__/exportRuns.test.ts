@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { type ChildProcess, execFile, spawn } from 'node:child_process'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { request } from 'node:http'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -193,6 +194,20 @@ async function waitForHealth(port: number, server: ChildProcess): Promise<void> 
   throw new Error('Server did not become healthy')
 }
 
+async function postStatus(port: number, headers: Record<string, string>): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const req = request(
+      { host: '127.0.0.1', port, path: '/mcp', method: 'POST', headers },
+      (res) => {
+        res.resume()
+        resolve(res.statusCode ?? 0)
+      }
+    )
+    req.once('error', reject)
+    req.end()
+  })
+}
+
 async function exportAndBuild(config: MCPServerConfig): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), 'studio-export-'))
   cleanups.push(() => rm(dir, { recursive: true, force: true }))
@@ -223,11 +238,20 @@ describe('exported server', () => {
       const args = ['client.mjs']
 
       if (transport === 'http') {
-        const server = spawn('node', ['build/index.js'], { cwd: dir, stdio: 'ignore' })
+        const server = spawn('node', ['build/index.js'], {
+          cwd: dir,
+          stdio: 'ignore',
+          env: { ...process.env, ALLOWED_ORIGINS: 'https://ok.example' },
+        })
         cleanups.push(() => {
           server.kill()
         })
         await waitForHealth(port, server)
+        // Another website, and a hostname rebound to this machine, are refused
+        expect(await postStatus(port, { origin: 'https://evil.example' })).toBe(403)
+        expect(await postStatus(port, { host: 'evil.example' })).toBe(403)
+        // An allowed page gets past the check, to the missing-session error
+        expect(await postStatus(port, { origin: 'https://ok.example' })).toBe(400)
         args.push(`http://localhost:${port}/mcp`)
       }
 

@@ -230,7 +230,11 @@ For Claude Desktop, add to your \`claude_desktop_config.json\`:
 
 Or connect from any MCP client that supports Streamable HTTP:
 - MCP Endpoint: \`http://localhost:${port}/mcp\`
-- Health Check: \`http://localhost:${port}/health\``
+- Health Check: \`http://localhost:${port}/health\`
+
+The server accepts connections from this machine only. Settings:
+- \`HOST=0.0.0.0\` accepts connections from other machines. Add authentication first.
+- \`ALLOWED_ORIGINS=https://app.example.com\` lets web pages on that origin call the server.`
     : `## Configuration
 
 Add to your \`claude_desktop_config.json\`:

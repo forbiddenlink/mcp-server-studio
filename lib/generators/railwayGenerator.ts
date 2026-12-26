@@ -14,7 +14,7 @@ export function generateRailwayJson(config: MCPServerConfig): string {
       buildCommand: 'npm run build',
     },
     deploy: {
-      startCommand: 'node build/index.js',
+      startCommand: isHttp ? 'env HOST=0.0.0.0 node build/index.js' : 'node build/index.js',
       healthcheckPath: isHttp ? '/health' : undefined,
       healthcheckTimeout: isHttp ? 30 : undefined,
       restartPolicyType: 'ON_FAILURE',
@@ -49,7 +49,7 @@ builder = "NIXPACKS"
 buildCommand = "npm run build"
 
 [deploy]
-startCommand = "node build/index.js"
+startCommand = "${isHttp ? 'env HOST=0.0.0.0 ' : ''}node build/index.js"
 restartPolicyType = "ON_FAILURE"
 restartPolicyMaxRetries = 3
 `

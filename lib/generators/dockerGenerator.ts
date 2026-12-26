@@ -59,10 +59,12 @@ EXPOSE ${port}
 # Set environment variables
 ENV NODE_ENV=production
 ENV PORT=${port}
+# Accept connections from outside the container
+ENV HOST=0.0.0.0
 
 # Health check for HTTP transport
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \\
-  CMD wget --no-verbose --tries=1 --spider http://localhost:${port}/health || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:${port}/health || exit 1
 
 `
     : `# Set environment variables
@@ -158,13 +160,14 @@ services:
       dockerfile: Dockerfile
     container_name: ${serviceName}
     ports:
-      - "${port}:${port}"
+      # Reachable from this machine only: the server has no authentication
+      - "127.0.0.1:${port}:${port}"
     environment:
       - NODE_ENV=production
       - PORT=${port}
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:${port}/health"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:${port}/health"]
       interval: 30s
       timeout: 10s
       retries: 3
