@@ -59,7 +59,7 @@ EXPOSE ${port}
 # Set environment variables
 ENV NODE_ENV=production
 ENV PORT=${port}
-# Accept connections from outside the container
+# Accept connections from outside the container. The server then needs MCP_AUTH_TOKEN at run time.
 ENV HOST=0.0.0.0
 
 # Health check for HTTP transport
@@ -149,7 +149,7 @@ services:
   }
 
   return `# Docker Compose for ${config.name}
-# Run: docker-compose up -d
+# Run: MCP_AUTH_TOKEN=your-token docker-compose up -d
 
 version: "3.8"
 
@@ -160,11 +160,12 @@ services:
       dockerfile: Dockerfile
     container_name: ${serviceName}
     ports:
-      # Reachable from this machine only: the server has no authentication
+      # Reachable from this machine only
       - "127.0.0.1:${port}:${port}"
     environment:
       - NODE_ENV=production
       - PORT=${port}
+      - MCP_AUTH_TOKEN=\${MCP_AUTH_TOKEN:?Set MCP_AUTH_TOKEN to a long random value}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:${port}/health"]

@@ -531,7 +531,7 @@ server.registerPrompt(
  */
 function generateImports(transport: TransportType, usesRandomUUID: boolean): string {
   if (transport === 'http') {
-    return `import { randomUUID } from "node:crypto";
+    return `import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { localhostHostValidation } from "@modelcontextprotocol/sdk/server/middleware/hostHeaderValidation.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -564,6 +564,14 @@ function generateServerStartup(config: MCPServerConfig): string {
 const app = express();
 // Only this machine can connect unless HOST says otherwise
 const HOST = process.env.HOST || "127.0.0.1";
+const isLocalOnly = ["127.0.0.1", "localhost", "::1"].includes(HOST);
+
+// Clients send this token as "Authorization: Bearer <token>"
+const AUTH_TOKEN = process.env.MCP_AUTH_TOKEN || "";
+if (!isLocalOnly && !AUTH_TOKEN) {
+  console.error("Set MCP_AUTH_TOKEN: this server accepts connections from other machines.");
+  process.exit(1);
+}
 
 // Web pages allowed to call this server, for example "https://app.example.com" (comma-separated)
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
@@ -572,7 +580,7 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
   .filter(Boolean);
 
 // Without these checks, any website open in a browser could call a local server
-if (["127.0.0.1", "localhost", "::1"].includes(HOST)) app.use(localhostHostValidation());
+if (isLocalOnly) app.use(localhostHostValidation());
 app.use((req: Request, res: Response, next: NextFunction) => {
   const origin = req.header("origin");
   if (origin && !allowedOrigins.includes(origin)) {
@@ -582,6 +590,20 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   next();
 });
 app.use(cors({ origin: allowedOrigins, exposedHeaders: ["mcp-session-id"] }));
+
+function sha256(value: string): Buffer {
+  return createHash("sha256").update(value).digest();
+}
+
+app.use("/mcp", (req: Request, res: Response, next: NextFunction) => {
+  const expected = sha256(\`Bearer \${AUTH_TOKEN}\`);
+  if (AUTH_TOKEN && !timingSafeEqual(sha256(req.header("authorization") || ""), expected)) {
+    res.setHeader("WWW-Authenticate", "Bearer");
+    rejectRequest(res, 401, "Missing or wrong access token");
+    return;
+  }
+  next();
+});
 app.use(express.json());
 
 // Health check endpoint

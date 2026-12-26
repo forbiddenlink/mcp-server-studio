@@ -430,7 +430,15 @@ describe('readmeGenerator', () => {
       const parsed = JSON.parse(generateClaudeDesktopConfig(config))
       expect(parsed.mcpServers['test-mcp-server']).toEqual({
         command: 'npx',
-        args: ['-y', 'mcp-remote', 'http://localhost:8080/mcp'],
+        args: [
+          '-y',
+          'mcp-remote',
+          'http://localhost:8080/mcp',
+          '--header',
+          // biome-ignore lint/suspicious/noTemplateCurlyInString: mcp-remote fills this in from env
+          'Authorization:${AUTH_HEADER}',
+        ],
+        env: { AUTH_HEADER: 'Bearer YOUR_MCP_AUTH_TOKEN' },
       })
     })
   })

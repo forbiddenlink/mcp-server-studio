@@ -121,7 +121,8 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { CreateMessageRequestSchema, ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 
-const url = process.argv[2]
+const [url, token] = process.argv.slice(2)
+const headers = { authorization: 'Bearer ' + token }
 async function connect() {
   const seen = []
   const client = new Client(
@@ -140,7 +141,7 @@ async function connect() {
   })
   await client.connect(
     url
-      ? new StreamableHTTPClientTransport(new URL(url))
+      ? new StreamableHTTPClientTransport(new URL(url), { requestInit: { headers } })
       : new StdioClientTransport({ command: 'node', args: ['build/index.js'], stderr: 'ignore' })
   )
   return { client, seen }
@@ -241,7 +242,7 @@ describe('exported server', () => {
         const server = spawn('node', ['build/index.js'], {
           cwd: dir,
           stdio: 'ignore',
-          env: { ...process.env, ALLOWED_ORIGINS: 'https://ok.example' },
+          env: { ...process.env, ALLOWED_ORIGINS: 'https://ok.example', MCP_AUTH_TOKEN: 'secret' },
         })
         cleanups.push(() => {
           server.kill()
@@ -250,9 +251,17 @@ describe('exported server', () => {
         // Another website, and a hostname rebound to this machine, are refused
         expect(await postStatus(port, { origin: 'https://evil.example' })).toBe(403)
         expect(await postStatus(port, { host: 'evil.example' })).toBe(403)
-        // An allowed page gets past the check, to the missing-session error
-        expect(await postStatus(port, { origin: 'https://ok.example' })).toBe(400)
-        args.push(`http://localhost:${port}/mcp`)
+        // The access token is required; with it, an allowed page reaches the missing-session error
+        const origin = 'https://ok.example'
+        expect(await postStatus(port, { origin })).toBe(401)
+        expect(await postStatus(port, { origin, authorization: 'Bearer wrong' })).toBe(401)
+        expect(await postStatus(port, { origin, authorization: 'Bearer secret' })).toBe(400)
+        // Open to other machines without a token: refuses to start
+        const env = { ...process.env, HOST: '0.0.0.0', PORT: '0', MCP_AUTH_TOKEN: '' }
+        await expect(
+          run('node', ['build/index.js'], { cwd: dir, env, timeout: 10_000 })
+        ).rejects.toMatchObject({ code: 1, stderr: expect.stringContaining('MCP_AUTH_TOKEN') })
+        args.push(`http://localhost:${port}/mcp`, 'secret')
       }
 
       const { stdout } = await run('node', args, { cwd: dir, timeout: 30_000 })

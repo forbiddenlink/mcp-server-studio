@@ -103,8 +103,11 @@ function generateDockerDocs(config: MCPServerConfig): string {
 # Build the Docker image
 docker build -t ${imageName} .
 
+# Create an access token (required: the container does not start without it)
+export MCP_AUTH_TOKEN="$(openssl rand -hex 32)"
+
 # Run the container
-docker run -d -p 127.0.0.1:${port}:${port} --name ${imageName} ${imageName}
+docker run -d -e MCP_AUTH_TOKEN -p 127.0.0.1:${port}:${port} --name ${imageName} ${imageName}
 
 # Check health
 curl http://localhost:${port}/health
@@ -127,7 +130,7 @@ docker run -it --rm ${imageName}
     ? `Or use Docker Compose:
 
 \`\`\`bash
-# Start the server
+# Start the server (uses MCP_AUTH_TOKEN from above)
 docker-compose up -d
 
 # View logs
@@ -153,7 +156,7 @@ To deploy to Railway:
 1. Push your code to a GitHub repository
 2. Connect your repo to Railway
 3. Railway will automatically detect the Dockerfile and deploy
-${isHttp ? `4. Your server will be available at the provided Railway URL` : ''}
+${isHttp ? `4. Set the \`MCP_AUTH_TOKEN\` variable\n5. Your server will be available at the provided Railway URL` : ''}
 `
 }
 
@@ -218,22 +221,16 @@ This server uses Streamable HTTP transport and runs on port ${port}.
 For Claude Desktop, add to your \`claude_desktop_config.json\`:
 
 \`\`\`json
-{
-  "mcpServers": {
-    "${config.name}": {
-      "command": "npx",
-      "args": ["-y", "mcp-remote", "http://localhost:${port}/mcp"]
-    }
-  }
-}
+${generateClaudeDesktopConfig(config)}
 \`\`\`
 
 Or connect from any MCP client that supports Streamable HTTP:
 - MCP Endpoint: \`http://localhost:${port}/mcp\`
 - Health Check: \`http://localhost:${port}/health\`
 
-The server accepts connections from this machine only. The Docker image listens on all addresses, so keep \`127.0.0.1\` in the published port until you add authentication. Settings:
-- \`HOST=0.0.0.0\` accepts connections from other machines. Add authentication first.
+The server accepts connections from this machine only. The Docker image listens on all addresses. Settings:
+- \`MCP_AUTH_TOKEN\` is the access token clients must send, as \`Authorization: Bearer <token>\`. Optional on this machine, required with any other \`HOST\`.
+- \`HOST=0.0.0.0\` accepts connections from other machines.
 - \`ALLOWED_ORIGINS=https://app.example.com\` lets web pages on that origin call the server.`
     : `## Configuration
 
@@ -340,7 +337,15 @@ export function generateClaudeDesktopConfig(config: MCPServerConfig): string {
     config.transport === 'http'
       ? {
           command: 'npx',
-          args: ['-y', 'mcp-remote', `http://localhost:${config.httpPort || 3000}/mcp`],
+          args: [
+            '-y',
+            'mcp-remote',
+            `http://localhost:${config.httpPort || 3000}/mcp`,
+            '--header',
+            // biome-ignore lint/suspicious/noTemplateCurlyInString: mcp-remote fills this in from env
+            'Authorization:${AUTH_HEADER}',
+          ],
+          env: { AUTH_HEADER: 'Bearer YOUR_MCP_AUTH_TOKEN' },
         }
       : { command: 'node', args: ['/absolute/path/to/project/build/index.js'] }
   const configObj = { mcpServers: { [config.name]: server } }
