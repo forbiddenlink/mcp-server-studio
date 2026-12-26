@@ -104,7 +104,7 @@ function generateDockerDocs(config: MCPServerConfig): string {
 docker build -t ${imageName} .
 
 # Run the container
-docker run -d -p ${port}:${port} --name ${imageName} ${imageName}
+docker run -d -p 127.0.0.1:${port}:${port} --name ${imageName} ${imageName}
 
 # Check health
 curl http://localhost:${port}/health
@@ -232,7 +232,7 @@ Or connect from any MCP client that supports Streamable HTTP:
 - MCP Endpoint: \`http://localhost:${port}/mcp\`
 - Health Check: \`http://localhost:${port}/health\`
 
-The server accepts connections from this machine only. Settings:
+The server accepts connections from this machine only. The Docker image listens on all addresses, so keep \`127.0.0.1\` in the published port until you add authentication. Settings:
 - \`HOST=0.0.0.0\` accepts connections from other machines. Add authentication first.
 - \`ALLOWED_ORIGINS=https://app.example.com\` lets web pages on that origin call the server.`
     : `## Configuration

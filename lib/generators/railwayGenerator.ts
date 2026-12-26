@@ -133,6 +133,8 @@ railway up
 \`\`\`
 
 ## Generate Domain${isHttp ? '' : ' (HTTP transport only)'}
+**Warning:** the generated server has no authentication. A domain makes every tool callable by anyone who has the address. Add authentication first.
+
 \`\`\`bash
 railway domain
 \`\`\`
