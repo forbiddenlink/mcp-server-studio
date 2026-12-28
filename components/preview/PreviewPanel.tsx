@@ -6,8 +6,10 @@ import { CodeTab } from './CodeTab'
 import { StructureTab } from './StructureTab'
 import { TestTab } from './TestTab'
 
-export function PreviewPanel() {
-  const [activeTab, setActiveTab] = useState('structure')
+type PreviewTab = 'structure' | 'test' | 'code'
+
+export function PreviewPanel({ initialTab = 'structure' }: { initialTab?: PreviewTab }) {
+  const [activeTab, setActiveTab] = useState<string>(initialTab)
 
   return (
     <div className="h-full flex flex-col bg-[var(--bg-surface)]">

@@ -3,6 +3,7 @@
 import { Check, Copy, Download, Loader2 } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useState } from 'react'
+import { AddSampleToolButton } from '@/components/canvas/AddSampleToolButton'
 import { Button } from '@/components/ui/button'
 import { generateMCPServer } from '@/lib/generators/mcpServerGenerator'
 import { useStore } from '@/lib/store/useStore'
@@ -74,6 +75,7 @@ export function CodeTab() {
             <div className="text-4xl mb-4">💻</div>
             <p>No code yet</p>
             <p className="text-sm mt-2">Add tools to generate server code</p>
+            <AddSampleToolButton />
           </div>
         </div>
       ) : (

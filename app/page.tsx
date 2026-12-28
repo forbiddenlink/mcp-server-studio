@@ -419,7 +419,7 @@ export default function Home() {
 
         {/* Preview Panel - Mobile Slide-up */}
         {showMobilePreview && (
-          <div className="lg:hidden fixed inset-0 top-14 z-40 bg-[var(--bg-base)] flex flex-col">
+          <div className="lg:hidden fixed inset-0 top-20 z-40 bg-[var(--bg-base)] flex flex-col">
             <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-surface)]">
               <h2 className="font-semibold text-[var(--text-primary)]">Preview</h2>
               <Button variant="ghost" size="sm" onClick={() => setShowMobilePreview(false)}>
@@ -427,7 +427,7 @@ export default function Home() {
               </Button>
             </div>
             <div className="flex-1 overflow-hidden">
-              <PreviewPanel />
+              <PreviewPanel initialTab="code" />
             </div>
           </div>
         )}
