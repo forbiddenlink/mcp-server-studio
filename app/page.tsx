@@ -307,8 +307,8 @@ export default function Home() {
         {/* Canvas Panel with Floating HUD */}
         <div className="flex-1 relative">
           {/* Floating Header HUD */}
-          <header className="absolute top-4 left-4 right-4 z-50 h-14 surface-overlay flex items-center justify-between px-4 rounded-xl shadow-lg border border-[var(--border-strong)]">
-            <div className="flex items-center gap-2 sm:gap-3">
+          <header className="absolute top-4 left-4 right-4 z-50 h-14 surface-overlay flex items-center justify-between gap-2 px-3 sm:px-4 rounded-xl shadow-lg border border-[var(--border-strong)]">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[var(--accent)] flex items-center justify-center flex-shrink-0">
                 <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-white" strokeWidth={2} />
               </div>
@@ -317,7 +317,7 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               {/* Command palette button */}
               <Button
                 variant="outline"
@@ -339,7 +339,7 @@ export default function Home() {
                 aria-label="Open code preview panel"
                 title="Open code preview panel"
               >
-                <Code2 className="w-4 h-4 mr-2" />
+                <Code2 className="hidden w-4 h-4 mr-2 sm:block" />
                 <span className="sm:hidden">Code</span>
                 <span className="hidden sm:inline">Preview</span>
               </Button>
