@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.5](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.3.4...v1.3.5) (2026-12-28)
+
+
+### Bug Fixes
+
+* **preview:** make the phone Code button lead to code ([#208](https://github.com/forbiddenlink/mcp-server-studio/issues/208)) ([d361e2b](https://github.com/forbiddenlink/mcp-server-studio/commit/d361e2ba42ed7592214f95ed94a41eead5f2d4e0))
+
 ## [1.3.4](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.3.3...v1.3.4) (2026-12-28)
 
 
