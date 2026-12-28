@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.4](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.3.3...v1.3.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* **header:** stop the title running under the Code button on phones ([#206](https://github.com/forbiddenlink/mcp-server-studio/issues/206)) ([a9e218c](https://github.com/forbiddenlink/mcp-server-studio/commit/a9e218cc9472e56646c782d292ba9686f4e94e7c))
+
 ## [1.3.3](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.3.2...v1.3.3) (2026-12-26)
 
 
