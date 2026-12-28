@@ -2,6 +2,7 @@
 
 import { Check, ClipboardList, Copy } from 'lucide-react'
 import { useState } from 'react'
+import { AddSampleToolButton } from '@/components/canvas/AddSampleToolButton'
 import { Button } from '@/components/ui/button'
 import { generateManifest } from '@/lib/generators/manifestGenerator'
 import { useStore } from '@/lib/store/useStore'
@@ -44,6 +45,7 @@ export function StructureTab() {
             <p className="text-xs text-[var(--text-tertiary)] mt-1">
               Add tools to see the server manifest
             </p>
+            <AddSampleToolButton />
           </div>
         </div>
       ) : (

@@ -52,8 +52,9 @@ import { TemplateGallery } from '@/components/ui/template-gallery'
 import { useStore } from '@/lib/store/useStore'
 import { toolTemplates } from '@/lib/templates/toolTemplates'
 import type { MCPPrompt, MCPResource, MCPTool, ToolTemplate } from '@/lib/types'
+import { AddSampleToolButton } from './AddSampleToolButton'
 import { DataFlowEdge } from './DataFlowEdge'
-import { createSampleTool, ManifestSheet } from './ManifestSheet'
+import { ManifestSheet } from './ManifestSheet'
 import { PromptNode } from './PromptNode'
 import { QuickAddMenu } from './QuickAddMenu'
 import { ResourceNode } from './ResourceNode'
@@ -477,15 +478,7 @@ export function CanvasPanel() {
             </p>
             <div className="pointer-events-auto">
               <ManifestSheet />
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-4"
-                onClick={() => addTool(createSampleTool())}
-              >
-                <Plus className="w-4 h-4 mr-1" />
-                Add this sample tool
-              </Button>
+              <AddSampleToolButton label="Add this sample tool" />
             </div>
           </div>
         </div>
