@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.7](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.3.6...v1.3.7) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deploy:** install from clean on Vercel ([#215](https://github.com/forbiddenlink/mcp-server-studio/issues/215)) ([7bac4eb](https://github.com/forbiddenlink/mcp-server-studio/commit/7bac4eb0b1af21c19f60c2ed011962faafac714e))
+
 ## [1.3.6](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.3.5...v1.3.6) (2027-01-01)
 
 
