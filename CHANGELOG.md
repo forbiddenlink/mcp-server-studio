@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.6](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.3.5...v1.3.6) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** update prod minor ([#213](https://github.com/forbiddenlink/mcp-server-studio/issues/213)) ([f5ae453](https://github.com/forbiddenlink/mcp-server-studio/commit/f5ae4539dff9965e389993477b524b0ffef23de8))
+
 ## [1.3.5](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.3.4...v1.3.5) (2026-12-28)
 
 
