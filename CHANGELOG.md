@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.8](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.3.7...v1.3.8) (2027-01-02)
+
+
+### Bug Fixes
+
+* **deps:** raise the minimatch security floor ([#217](https://github.com/forbiddenlink/mcp-server-studio/issues/217)) ([dcd565b](https://github.com/forbiddenlink/mcp-server-studio/commit/dcd565b62cf673c7f0a3a831166d15862fc089de))
+
 ## [1.3.7](https://github.com/forbiddenlink/mcp-server-studio/compare/v1.3.6...v1.3.7) (2027-01-01)
 
 
